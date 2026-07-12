@@ -1,18 +1,51 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme } from 'react-native';
+import { Stack, useRouter, useSegments } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { useEffect } from "react";
+import { View, ActivityIndicator } from "react-native";
+import { AuthProvider, useAuth } from "@/lib/auth";
+import { colors } from "@/theme";
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+function RootNavigator() {
+    const { email, loading } = useAuth();
+    const segments = useSegments();
+    const router = useRouter();
 
-SplashScreen.preventAutoHideAsync();
+    useEffect(() => {
+        if (loading) return;
+        const onLogin = segments[0] === "login";
+        if (!email && !onLogin) router.replace("/login");
+        else if (email && onLogin) router.replace("/");
+    }, [email, loading, segments, router]);
 
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
-  return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
-    </ThemeProvider>
-  );
+    if (loading) {
+        return (
+            <View style={{ flex: 1, backgroundColor: colors.base, justifyContent: "center", alignItems: "center" }}>
+                <ActivityIndicator color={colors.foam} />
+            </View>
+        );
+    }
+
+    return (
+        <Stack
+            screenOptions={{
+                headerStyle: { backgroundColor: colors.surface },
+                headerTintColor: colors.text,
+                headerTitleStyle: { fontWeight: "600" },
+                contentStyle: { backgroundColor: colors.base },
+            }}
+        >
+            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+            <Stack.Screen name="project/[id]" options={{ title: "Project" }} />
+            <Stack.Screen name="login" options={{ headerShown: false }} />
+        </Stack>
+    );
+}
+
+export default function RootLayout() {
+    return (
+        <AuthProvider>
+            <StatusBar style="light" />
+            <RootNavigator />
+        </AuthProvider>
+    );
 }
